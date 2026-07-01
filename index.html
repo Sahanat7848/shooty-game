@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>🚀 ยิงประเทศ! – เกมภูมิศาสตร์</title>
+  <meta name="description" content="เกมยิงประเทศสำหรับเด็กประถมศึกษา ฝึกความรู้ภูมิศาสตร์ทวีปต่างๆ">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600;700;900&display=swap" rel="stylesheet">
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;}
+    html,body{
+      width:100%;height:100%;
+      background:#030318;
+      display:flex;flex-direction:column;
+      align-items:center;justify-content:center;
+      overflow:hidden;
+      font-family:'Kanit','Sarabun',sans-serif;
+      user-select:none;-webkit-user-select:none;
+      touch-action:none;
+    }
+    #wrapper{
+      display:flex;flex-direction:column;
+      align-items:center;justify-content:center;
+      width:100%;height:100%;
+      gap:8px;
+    }
+    #gameCanvas{
+      display:block;
+      border-radius:16px;
+      box-shadow:0 0 50px rgba(76,201,240,.22),0 0 100px rgba(114,9,183,.1);
+      touch-action:none;cursor:crosshair;
+      flex-shrink:0;
+    }
+  </style>
+</head>
+<body>
+<div id="wrapper">
+  <canvas id="gameCanvas"></canvas>
+</div>
+<script>
+'use strict';
+/* =============================================
+   DATA
+============================================= */
+const CONTINENTS={
+  'เอเชีย':{emoji:'🌏',color:'#FF6B9D',countries:[
+    {name:'ไทย',flag:'🇹🇭',code:'th'},{name:'ญี่ปุ่น',flag:'🇯🇵',code:'jp'},
+    {name:'จีน',flag:'🇨🇳',code:'cn'},{name:'อินเดีย',flag:'🇮🇳',code:'in'},
+    {name:'เวียดนาม',flag:'🇻🇳',code:'vn'},{name:'อินโดนีเซีย',flag:'🇮🇩',code:'id'},
+    {name:'เกาหลีใต้',flag:'🇰🇷',code:'kr'},{name:'ฟิลิปปินส์',flag:'🇵🇭',code:'ph'},
+    {name:'มาเลเซีย',flag:'🇲🇾',code:'my'},{name:'สิงคโปร์',flag:'🇸🇬',code:'sg'},
+    {name:'กัมพูชา',flag:'🇰🇭',code:'kh'},{name:'เมียนมาร์',flag:'🇲🇲',code:'mm'},
+    {name:'ลาว',flag:'🇱🇦',code:'la'},{name:'บังกลาเทศ',flag:'🇧🇩',code:'bd'},
+    {name:'ปากีสถาน',flag:'🇵🇰',code:'pk'}]},
+  'ยุโรป':{emoji:'🌍',color:'#4CC9F0',countries:[
+    {name:'ฝรั่งเศส',flag:'🇫🇷',code:'fr'},{name:'เยอรมนี',flag:'🇩🇪',code:'de'},
+    {name:'อังกฤษ',flag:'🇬🇧',code:'gb'},{name:'อิตาลี',flag:'🇮🇹',code:'it'},
+    {name:'สเปน',flag:'🇪🇸',code:'es'},{name:'โปรตุเกส',flag:'🇵🇹',code:'pt'},
+    {name:'เนเธอร์แลนด์',flag:'🇳🇱',code:'nl'},{name:'สวีเดน',flag:'🇸🇪',code:'se'},
+    {name:'นอร์เวย์',flag:'🇳🇴',code:'no'},{name:'ฟินแลนด์',flag:'🇫🇮',code:'fi'},
+    {name:'เดนมาร์ก',flag:'🇩🇰',code:'dk'},{name:'กรีซ',flag:'🇬🇷',code:'gr'},
+    {name:'โปแลนด์',flag:'🇵🇱',code:'pl'},{name:'สวิตเซอร์แลนด์',flag:'🇨🇭',code:'ch'},
+    {name:'ออสเตรีย',flag:'🇦🇹',code:'at'}]},
+  'แอฟริกา':{emoji:'🌍',color:'#F7B731',countries:[
+    {name:'อียิปต์',flag:'🇪🇬',code:'eg'},{name:'แอฟริกาใต้',flag:'🇿🇦',code:'za'},
+    {name:'ไนจีเรีย',flag:'🇳🇬',code:'ng'},{name:'เคนยา',flag:'🇰🇪',code:'ke'},
+    {name:'เอธิโอเปีย',flag:'🇪🇹',code:'et'},{name:'โมร็อกโก',flag:'🇲🇦',code:'ma'},
+    {name:'กานา',flag:'🇬🇭',code:'gh'},{name:'แทนซาเนีย',flag:'🇹🇿',code:'tz'},
+    {name:'แอลจีเรีย',flag:'🇩🇿',code:'dz'},{name:'แคเมอรูน',flag:'🇨🇲',code:'cm'},
+    {name:'เซเนกัล',flag:'🇸🇳',code:'sn'},{name:'โมซัมบิก',flag:'🇲🇿',code:'mz'}]},
+  'อเมริกา':{emoji:'🌎',color:'#A29BFE',countries:[
+    {name:'สหรัฐอเมริกา',flag:'🇺🇸',code:'us'},{name:'แคนาดา',flag:'🇨🇦',code:'ca'},
+    {name:'บราซิล',flag:'🇧🇷',code:'br'},{name:'เม็กซิโก',flag:'🇲🇽',code:'mx'},
+    {name:'อาร์เจนตินา',flag:'🇦🇷',code:'ar'},{name:'โคลอมเบีย',flag:'🇨🇴',code:'co'},
+    {name:'ชิลี',flag:'🇨🇱',code:'cl'},{name:'เปรู',flag:'🇵🇪',code:'pe'},
+    {name:'คิวบา',flag:'🇨🇺',code:'cu'},{name:'โบลิเวีย',flag:'🇧🇴',code:'bo'},
+    {name:'เอกวาดอร์',flag:'🇪🇨',code:'ec'},{name:'เวเนซุเอลา',flag:'🇻🇪',code:'ve'}]},
+  'โอเชียเนีย':{emoji:'🌏',color:'#55EFC4',countries:[
+    {name:'ออสเตรเลีย',flag:'🇦🇺',code:'au'},{name:'นิวซีแลนด์',flag:'🇳🇿',code:'nz'},
+    {name:'ฟิจิ',flag:'🇫🇯',code:'fj'},{name:'ปาปัวนิวกินี',flag:'🇵🇬',code:'pg'},
+    {name:'ซามัว',flag:'🇼🇸',code:'ws'},{name:'ตองกา',flag:'🇹🇴',code:'to'},
+    {name:'วานูอาตู',flag:'🇻🇺',code:'vu'},{name:'หมู่เกาะโซโลมอน',flag:'🇸🇧',code:'sb'},
+    {name:'คิริบาส',flag:'🇰🇮',code:'ki'},{name:'ปาเลา',flag:'🇵🇼',code:'pw'}]}
+};
+
+/* =============================================
+   FLAG CACHE
+============================================= */
+const imgCache={};
+(function preload(){
+  const seen=new Set();
+  Object.values(CONTINENTS).forEach(c=>c.countries.forEach(cn=>{
+    if(!seen.has(cn.code)){
+      seen.add(cn.code);
+      const i=new Image();i.crossOrigin='anonymous';
+      i.src=`https://flagcdn.com/w160/${cn.code}.png`;
+      imgCache[cn.code]=i;
+    }
+  }));
+})();
+
+/* =============================================
+   CANVAS
+============================================= */
+const canvas=document.getElementById('gameCanvas');
+const ctx=canvas.getContext('2d');
+const GW=480,GH=760;
+
+function resize(){
+  const avW=window.innerWidth-16;
+  const avH=window.innerHeight-16;
+  /* ไม่ scale เกิน 1.0 เพื่อป้องกัน overflow บนจอใหญ่ */
+  const s=Math.min(avW/GW,avH/GH,1.0);
+  canvas.width=GW;canvas.height=GH;
+  canvas.style.width=Math.floor(GW*s)+'px';
+  canvas.style.height=Math.floor(GH*s)+'px';
+}
+window.addEventListener('resize',resize);
+setTimeout(resize,60);
+
+/* roundRect polyfill */
+if(!CanvasRenderingContext2D.prototype.roundRect){
+  CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){
+    r=Math.min(r,w/2,h/2);
+    this.beginPath();
+    this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);
+    this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);
+    this.arcTo(x,y,x+w,y,r);this.closePath();return this;
+  };
+}
+
+/* =============================================
+   AUDIO
+============================================= */
+let aCtx=null;
+function initAudio(){if(!aCtx)aCtx=new(window.AudioContext||window.webkitAudioContext)();}
+function tone(f,t,d,v=0.25){
+  if(!aCtx)return;
+  const o=aCtx.createOscillator(),g=aCtx.createGain();
+  o.connect(g);g.connect(aCtx.destination);
+  o.type=t;o.frequency.value=f;
+  g.gain.setValueAtTime(v,aCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001,aCtx.currentTime+d);
+  o.start();o.stop(aCtx.currentTime+d);
+}
+const SFX={
+  shoot:()=>tone(900,'square',.07,.1),
+  correct:()=>{tone(523,'sine',.1,.28);setTimeout(()=>tone(659,'sine',.1,.28),85);setTimeout(()=>tone(784,'sine',.16,.28),170);},
+  wrong:()=>{tone(200,'sawtooth',.18,.28);setTimeout(()=>tone(140,'sawtooth',.22,.28),130);},
+  asteroid:()=>tone(120,'sawtooth',.3,.35),
+  win:()=>[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,'sine',.3,.4),i*105)),
+  lose:()=>[380,280,180].forEach((f,i)=>setTimeout(()=>tone(f,'sawtooth',.25,.35),i*135))
+};
+
+/* =============================================
+   STATE
+============================================= */
+const ST={TITLE:0,SELECT:1,PLAYING:2,WIN:3,LOSE:4};
+let gs=ST.TITLE;
+
+const player={x:GW/2,y:GH-122,w:56,h:50,spd:5.5};
+let bullets=[],balls=[],particles=[],stars=[],decorBalls=[];
+
+let continent='',tPool=[],wPool=[],tIdx=0,wIdx=0;
+let correctHits=0,wrongHits=0;
+const MAX_WRONG=3,TARGET=10;
+const GAME_TIME=90000; // 90 seconds
+let timeLeft=GAME_TIME;
+
+let lastTime=0,elapsed=0,lastSpawn=0,lastFire=0;
+const FIRE_MS=460;
+const MAX_BALLS=7;
+
+let shakeAmt=0,celebT=0;
+const keys={};
+let isFiringRequested=false;
+
+/* =============================================
+   STARS
+============================================= */
+function initStars(){
+  stars=Array.from({length:180},()=>({
+    x:Math.random()*GW,y:Math.random()*GH,
+    r:Math.random()*1.8+.3,spd:Math.random()*.4+.08,
+    a:Math.random()*.6+.3,tw:Math.random()*Math.PI*2
+  }));
+}
+initStars();
+
+/* =============================================
+   DECOR BALLS (title screen)
+============================================= */
+function initDecorBalls(){
+  const all=[];
+  Object.values(CONTINENTS).forEach(c=>all.push(...c.countries));
+  decorBalls=Array.from({length:7},()=>{
+    const c=all[~~(Math.random()*all.length)];
+    return{
+      x:rnd(40,GW-40),y:rnd(80,GH-80),
+      r:rnd(20,34),
+      vx:rnd(-.25,.25),vy:rnd(.15,.4),
+      flag:c.flag,code:c.code,
+      wb:Math.random()*Math.PI*2,wbS:.018
+    };
+  });
+}
+initDecorBalls();
+
+function updateDecorBalls(dt){
+  decorBalls.forEach(b=>{
+    b.wb+=b.wbS;
+    b.x+=b.vx;b.y+=b.vy;
+    if(b.x<b.r)b.vx=Math.abs(b.vx);
+    if(b.x>GW-b.r)b.vx=-Math.abs(b.vx);
+    if(b.y>GH+b.r){b.y=-b.r;b.x=rnd(40,GW-40);}
+  });
+}
+
+/* =============================================
+   INPUT
+============================================= */
+document.addEventListener('keydown',e=>{
+  keys[e.code]=true;
+  if(['Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();
+  if(e.code==='Space'||e.code==='Enter'){
+    isFiringRequested=true;
+    handleAction();
+  }
+});
+document.addEventListener('keyup',e=>{
+  keys[e.code]=false;
+  if(e.code==='Space'||e.code==='Enter'){
+    isFiringRequested=false;
+  }
+});
+
+function handleAction(){
+  initAudio();
+  if(gs===ST.TITLE)gs=ST.SELECT;
+  else if(gs===ST.WIN||gs===ST.LOSE)gs=ST.SELECT;
+}
+
+function getScaleFactors(){
+  const rect=canvas.getBoundingClientRect();
+  return{sx:GW/rect.width,sy:GH/rect.height,rect};
+}
+
+canvas.addEventListener('mousemove',e=>{
+  if(gs!==ST.PLAYING)return;
+  const{sx,rect}=getScaleFactors();
+  player.x=clamp((e.clientX-rect.left)*sx,player.w/2,GW-player.w/2);
+});
+
+canvas.addEventListener('mousedown',e=>{
+  initAudio();
+  const{sx,sy,rect}=getScaleFactors();
+  const mx=(e.clientX-rect.left)*sx,my=(e.clientY-rect.top)*sy;
+  if(gs===ST.PLAYING){
+    isFiringRequested=true;
+  }else if(gs===ST.SELECT){
+    doSelectClick(mx,my);
+  }else{
+    handleAction();
+  }
+});
+
+window.addEventListener('mouseup',()=>{
+  isFiringRequested=false;
+});
+
+canvas.addEventListener('touchstart',e=>{
+  e.preventDefault();initAudio();
+  const t=e.touches[0];
+  const{sx,sy,rect}=getScaleFactors();
+  const mx=(t.clientX-rect.left)*sx,my=(t.clientY-rect.top)*sy;
+  if(gs===ST.SELECT){
+    doSelectClick(mx,my);
+    return;
+  }
+  if(gs===ST.PLAYING){
+    player.x=clamp(mx,player.w/2,GW-player.w/2);
+    isFiringRequested=true;
+  }else{
+    handleAction();
+  }
+},{passive:false});
+
+canvas.addEventListener('touchmove',e=>{
+  e.preventDefault();
+  if(gs!==ST.PLAYING)return;
+  const{sx,rect}=getScaleFactors();
+  const mx=(e.touches[0].clientX-rect.left)*sx;
+  player.x=clamp(mx,player.w/2,GW-player.w/2);
+},{passive:false});
+
+canvas.addEventListener('touchend',e=>{
+  e.preventDefault();
+  isFiringRequested=false;
+},{passive:false});
+
+/* =============================================
+   SELECT BUTTONS
+============================================= */
+let selBtns=[];
+function buildSelBtns(){
+  selBtns=[];
+  const names=Object.keys(CONTINENTS);
+  const padX=16,gap=10,bH=68;
+  const rows=[names.slice(0,3),names.slice(3)];
+  rows.forEach((row,ri)=>{
+    /* คำนวณ width ให้พอดีกับ GW=480 */
+    const bW=Math.floor((GW-2*padX-(row.length-1)*gap)/row.length);
+    row.forEach((nm,ci)=>{
+      selBtns.push({nm,x:padX+ci*(bW+gap),y:278+ri*(bH+gap),w:bW,h:bH});
+    });
+  });
+}
+buildSelBtns();
+
+function doSelectClick(mx,my){
+  for(const b of selBtns)
+    if(mx>=b.x&&mx<=b.x+b.w&&my>=b.y&&my<=b.y+b.h){startGame(b.nm);return;}
+}
+
+/* =============================================
+   UTILS
+============================================= */
+function shuffle(a){const r=[...a];for(let i=r.length-1;i>0;i--){const j=~~(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]];}return r;}
+function clamp(v,lo,hi){return Math.max(lo,Math.min(hi,v));}
+function rnd(lo,hi){return lo+Math.random()*(hi-lo);}
+
+/* =============================================
+   DIFFICULTY
+============================================= */
+function getSpawnMs(){return Math.max(750,2000-Math.floor(correctHits/3)*170);}
+function getSpdMult(){return 1+clamp(correctHits/TARGET,0,1)*.85;}
+
+/* =============================================
+   GAME LOGIC
+============================================= */
+function startGame(name){
+  continent=name;gs=ST.PLAYING;
+  tPool=shuffle(CONTINENTS[name].countries);
+  wPool=[];
+  Object.entries(CONTINENTS).forEach(([k,v])=>{if(k!==name)wPool.push(...v.countries);});
+  wPool=shuffle(wPool);
+  bullets=[];balls=[];particles=[];
+  correctHits=0;wrongHits=0;tIdx=0;wIdx=0;
+  elapsed=0;lastSpawn=-9999;lastFire=0;
+  timeLeft=GAME_TIME;shakeAmt=0;celebT=0;
+  player.x=GW/2;
+  for(let i=0;i<3;i++)spawnBall(-i*210);
+}
+
+const BCOLORS=['#FF6B9D','#C77DFF','#4CC9F0','#F9C74F','#90BE6D','#F8961E','#43AA8B','#FF8FA3','#9BF6FF','#A0C4FF'];
+
+function spawnBall(yOff=0){
+  if(balls.filter(b=>b.alive).length>=MAX_BALLS)return;
+  const mult=getSpdMult();
+
+  /* ── Asteroid (obstacle) ── */
+  if(Math.random()<.13&&correctHits>=2){
+    const r=30;
+    balls.push({
+      x:rnd(r+15,GW-r-15),y:-r+yOff,r,
+      spd:rnd(1.6,2.6)*mult,
+      isAsteroid:true,alive:true,
+      wb:0,wbS:0,hasDrift:false,
+      // pre-generate crater offsets
+      craters:[{ox:rnd(-.35,-.1),oy:rnd(-.35,-.1),s:.22},{ox:rnd(.1,.3),oy:rnd(.1,.35),s:.16},{ox:rnd(.05,.2),oy:rnd(-.25,-.05),s:.1}]
+    });
+    return;
+  }
+
+  /* ── Country ball ── */
+  const r=44;
+  const ok=Math.random()<.54;
+  let entry;
+  if(ok){entry={...tPool[tIdx%tPool.length],ok:true};tIdx++;}
+  else  {entry={...wPool[wIdx%wPool.length],ok:false};wIdx++;}
+
+  const hasDrift=correctHits>=3&&Math.random()<.32;
+  const startX=rnd(r+18,GW-r-18);
+
+  balls.push({
+    x:startX,y:-r+yOff,r,startX,
+    spd:rnd(.9,1.65)*mult,
+    flag:entry.flag,code:entry.code,name:entry.name,ok:entry.ok,
+    isAsteroid:false,alive:true,
+    color:BCOLORS[~~(Math.random()*BCOLORS.length)],
+    wb:Math.random()*Math.PI*2,wbS:rnd(.018,.034),
+    hasDrift,
+    driftAmp:hasDrift?rnd(28,58):0,
+    driftFreq:hasDrift?rnd(.0018,.0036):0,
+    driftPhase:Math.random()*Math.PI*2
+  });
+}
+
+function fireNow(){
+  const now=Date.now();
+  if(now-lastFire<FIRE_MS)return;
+  lastFire=now;
+  bullets.push({x:player.x,y:player.y-player.h/2,spd:14});
+  SFX.shoot();
+}
+
+function boom(x,y,ok,isAsteroid=false){
+  const clrs=isAsteroid?['#FF8844','#FF4400','#FFD700','#888']:
+             ok?['#00FF88','#4CC9F0','#FFF','#A8FF78']:['#FF5555','#FF8C00','#FFD700','#FFF'];
+  for(let i=0;i<28;i++){
+    const a=Math.random()*Math.PI*2,sp=rnd(1.5,6.5);
+    particles.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,
+      life:1,dec:.022+Math.random()*.018,
+      r:rnd(3,8),color:clrs[~~(Math.random()*clrs.length)],txt:false});
+  }
+  const lbl=isAsteroid?'💥 ดาวตก!':ok?'✓ ถูก!':'✗ ผิดทวีป!';
+  const col=isAsteroid?'#FF8844':ok?'#00FF88':'#FF5555';
+  particles.push({x,y:y-12,vx:0,vy:-1.7,life:1,dec:.011,r:0,color:col,txt:true,label:lbl});
+}
+
+/* =============================================
+   UPDATE
+============================================= */
+function update(dt){
+  if(gs!==ST.PLAYING)return;
+  elapsed+=dt;
+  timeLeft-=dt;
+
+  /* Timer out */
+  if(timeLeft<=0){timeLeft=0;gs=ST.LOSE;SFX.lose();return;}
+
+  /* Player */
+  if(keys['ArrowLeft']||keys['KeyA']) player.x-=player.spd;
+  if(keys['ArrowRight']||keys['KeyD'])player.x+=player.spd;
+  player.x=clamp(player.x,player.w/2,GW-player.w/2);
+
+  /* Auto-fire when touch/mouse or spacebar is held */
+  if(isFiringRequested && gs===ST.PLAYING){
+    fireNow();
+  }
+
+  /* Spawn */
+  if(elapsed-lastSpawn>=getSpawnMs()){spawnBall();lastSpawn=elapsed;}
+
+  /* Bullets */
+  bullets=bullets.filter(b=>b.y>-10);
+  bullets.forEach(b=>b.y-=b.spd);
+
+  /* Balls */
+  balls.forEach(b=>{
+    if(!b.alive)return;
+    b.wb+=b.wbS;
+    b.y+=b.spd;
+    if(b.hasDrift)
+      b.x=clamp(b.startX+Math.sin(elapsed*b.driftFreq+b.driftPhase)*b.driftAmp,b.r+5,GW-b.r-5);
+  });
+  balls=balls.filter(b=>b.alive&&b.y<GH+b.r+30);
+
+  /* Collisions */
+  outer:for(let bi=bullets.length-1;bi>=0;bi--){
+    const bul=bullets[bi];
+    for(let ci=balls.length-1;ci>=0;ci--){
+      const ball=balls[ci];
+      if(!ball.alive)continue;
+      const dx=bul.x-ball.x,dy=bul.y-ball.y;
+      if(dx*dx+dy*dy<ball.r*ball.r){
+        ball.alive=false;bullets.splice(bi,1);
+        if(ball.isAsteroid){
+          wrongHits++;boom(ball.x,ball.y,false,true);SFX.asteroid();shakeAmt=14;
+          if(wrongHits>=MAX_WRONG){gs=ST.LOSE;SFX.lose();}
+        } else if(ball.ok){
+          correctHits++;boom(ball.x,ball.y,true);SFX.correct();
+          if(correctHits>=TARGET){gs=ST.WIN;SFX.win();celebT=0;}
+        } else {
+          wrongHits++;boom(ball.x,ball.y,false);SFX.wrong();shakeAmt=12;
+          if(wrongHits>=MAX_WRONG){gs=ST.LOSE;SFX.lose();}
+        }
+        continue outer;
+      }
+    }
+  }
+
+  /* Particles */
+  particles.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.life-=p.dec;});
+  particles=particles.filter(p=>p.life>0);
+
+  /* Stars */
+  stars.forEach(s=>{s.y+=s.spd;s.tw+=.05;if(s.y>GH)s.y=-2;});
+
+  /* Win confetti */
+  if(gs===ST.WIN){
+    celebT+=dt;
+    if(Math.random()<.38){
+      const cc=['#FFD700','#FF6B9D','#4CC9F0','#90BE6D','#C77DFF'];
+      particles.push({x:Math.random()*GW,y:0,vx:rnd(-1.5,1.5),vy:rnd(1.5,3.8),
+        life:1,dec:.006,r:rnd(5,11),color:cc[~~(Math.random()*cc.length)],txt:false});
+    }
+  }
+}
+
+/* Vector heart drawing helper */
+function drawHeart(cx, cy, w, h, filled) {
+  ctx.save();
+  if (filled) {
+    ctx.shadowColor = '#FF3366';
+    ctx.shadowBlur = 8;
+    ctx.fillStyle = '#FF3B30';
+  } else {
+    ctx.fillStyle = 'rgba(255,255,255,0.08)';
+    ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+    ctx.lineWidth = 1.5;
+  }
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - h/4);
+  ctx.bezierCurveTo(cx - w/2, cy - h, cx - w, cy - h/3, cx, cy + h/2);
+  ctx.bezierCurveTo(cx + w, cy - h/3, cx + w/2, cy - h, cx, cy - h/4);
+  ctx.closePath();
+  ctx.fill();
+  if (!filled) ctx.stroke();
+  ctx.restore();
+}
+
+/* =============================================
+   DRAW HELPERS
+============================================= */
+function drawBg(){
+  const g=ctx.createLinearGradient(0,0,0,GH);
+  g.addColorStop(0,'#030318');g.addColorStop(.55,'#060626');g.addColorStop(1,'#0b0a32');
+  ctx.fillStyle=g;ctx.fillRect(0,0,GW,GH);
+  ctx.save();ctx.globalAlpha=.06;
+  ctx.fillStyle='#4CC9F0';ctx.beginPath();ctx.ellipse(70,210,130,85,.5,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#7B2FBE';ctx.beginPath();ctx.ellipse(400,520,105,150,-.3,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+  stars.forEach(s=>{
+    const a=s.a*(.65+.35*Math.sin(s.tw));
+    ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);
+    ctx.fillStyle=`rgba(255,255,255,${a})`;ctx.fill();
+  });
+}
+
+function drawGlobe(cx,cy,r,t){
+  ctx.save();
+  ctx.shadowColor='#4CC9F0';ctx.shadowBlur=35;
+  const og=ctx.createRadialGradient(cx-r*.25,cy-r*.25,r*.05,cx,cy,r);
+  og.addColorStop(0,'#5DE0FA');og.addColorStop(.4,'#1E88E5');og.addColorStop(1,'#0D47A1');
+  ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fillStyle=og;ctx.fill();
+  ctx.shadowBlur=0;
+  /* Land masses with rotation */
+  ctx.save();
+  ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.clip();
+  ctx.translate(cx,cy);ctx.rotate(t*.00012);
+  ctx.fillStyle='rgba(76,175,80,.72)';
+  [[.08,-.28,.40,.26,.25],[-.3,.18,.22,.34,-.1],[.22,.32,.19,.28,.5],[-.1,-.40,.27,.17,-.35],[.42,.08,.12,.30,.1]]
+    .forEach(([ex,ey,rx2,ry2,ang])=>{
+      ctx.beginPath();ctx.ellipse(r*ex,r*ey,r*rx2,r*ry2,ang,0,Math.PI*2);ctx.fill();
+    });
+  ctx.restore();
+  /* Atmosphere */
+  const atmo=ctx.createRadialGradient(cx,cy,r*.88,cx,cy,r*1.18);
+  atmo.addColorStop(0,'rgba(76,201,240,.18)');atmo.addColorStop(1,'transparent');
+  ctx.beginPath();ctx.arc(cx,cy,r*1.18,0,Math.PI*2);ctx.fillStyle=atmo;ctx.fill();
+  /* Shine */
+  ctx.fillStyle='rgba(255,255,255,.22)';
+  ctx.beginPath();ctx.ellipse(cx-r*.27,cy-r*.3,r*.38,r*.2,-.5,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+}
+
+function drawDecorBall(b){
+  const cx=b.x+Math.sin(b.wb)*2.5,cy=b.y,r=b.r;
+  ctx.save();ctx.globalAlpha=.44;
+  ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fillStyle='#EEE';ctx.fill();
+  ctx.save();ctx.beginPath();ctx.arc(cx,cy,r-.5,0,Math.PI*2);ctx.clip();
+  const img=imgCache[b.code];
+  if(img&&img.complete&&img.naturalWidth>0){
+    const sc=Math.max((r*2)/img.naturalWidth,(r*2)/img.naturalHeight);
+    ctx.drawImage(img,cx-img.naturalWidth*sc/2,cy-img.naturalHeight*sc/2,img.naturalWidth*sc,img.naturalHeight*sc);
+  }else{
+    ctx.font=`${Math.floor(r*1.6)}px serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(b.flag,cx,cy);
+  }
+  ctx.restore();
+  ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.stroke();
+  ctx.restore();
+}
+
+function drawBall(b){
+  if(b.isAsteroid){drawAsteroid(b);return;}
+  const cx=b.x+Math.sin(b.wb)*2.5,cy=b.y,r=b.r;
+  ctx.save();
+  ctx.shadowColor='rgba(0,0,0,.5)';ctx.shadowBlur=12;ctx.shadowOffsetY=4;
+  ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fillStyle='#E8E8E8';ctx.fill();
+  ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+  /* Flag */
+  ctx.save();ctx.beginPath();ctx.arc(cx,cy,r-.5,0,Math.PI*2);ctx.clip();
+  const img=imgCache[b.code];
+  if(img&&img.complete&&img.naturalWidth>0){
+    const sc=Math.max((r*2)/img.naturalWidth,(r*2)/img.naturalHeight);
+    ctx.drawImage(img,cx-img.naturalWidth*sc/2,cy-img.naturalHeight*sc/2,img.naturalWidth*sc,img.naturalHeight*sc);
+  }else{
+    ctx.font=`${Math.floor(r*1.7)}px serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(b.flag,cx,cy);
+  }
+  ctx.restore();
+  /* Gloss */
+  const gl=ctx.createRadialGradient(cx,cy-r*.38,0,cx,cy-r*.08,r*.9);
+  gl.addColorStop(0,'rgba(255,255,255,.36)');gl.addColorStop(.5,'rgba(255,255,255,.06)');gl.addColorStop(1,'rgba(0,0,0,.06)');
+  ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fillStyle=gl;ctx.fill();
+  /* Border */
+  ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=2.5;
+  ctx.shadowColor='rgba(255,255,255,.4)';ctx.shadowBlur=6;
+  ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.stroke();
+  ctx.shadowBlur=0;
+  /* Drift indicator */
+  if(b.hasDrift){
+    ctx.font='11px Kanit';ctx.textAlign='right';ctx.fillStyle='rgba(255,220,0,.85)';
+    ctx.fillText('↔',cx+r-2,cy-r+12);
+  }
+  ctx.restore();
+  /* Label pill */
+  ctx.save();
+  let fz=Math.floor(r*.3);if(b.name.length>7)fz=Math.floor(r*.23);fz=Math.max(fz,10);
+  ctx.font=`bold ${fz}px Kanit`;
+  const tw=ctx.measureText(b.name).width;
+  const ph=9,pv=4,lw=tw+ph*2,lh=fz+pv*2+2,lx=cx-lw/2,ly=cy+r+6;
+  ctx.shadowColor='rgba(0,0,0,.5)';ctx.shadowBlur=6;ctx.shadowOffsetY=2;
+  ctx.fillStyle='rgba(8,8,32,.82)';ctx.beginPath();ctx.roundRect(lx,ly,lw,lh,lh/2);ctx.fill();
+  ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+  ctx.strokeStyle='rgba(255,255,255,.15)';ctx.lineWidth=1;ctx.stroke();
+  ctx.fillStyle='#FFF';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(b.name,cx,ly+lh/2);
+  ctx.restore();
+}
+
+function drawAsteroid(b){
+  const cx=b.x,cy=b.y,r=b.r;
+  ctx.save();
+  ctx.shadowColor='#FF4422';ctx.shadowBlur=20;
+  const gr=ctx.createRadialGradient(cx-r*.2,cy-r*.2,1,cx,cy,r);
+  gr.addColorStop(0,'#999');gr.addColorStop(.5,'#666');gr.addColorStop(1,'#2A2A2A');
+  ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fillStyle=gr;ctx.fill();
+  ctx.shadowBlur=0;
+  /* Craters */
+  ctx.fillStyle='rgba(0,0,0,.4)';
+  (b.craters||[]).forEach(c=>{
+    ctx.beginPath();ctx.arc(cx+r*c.ox,cy+r*c.oy,r*c.s,0,Math.PI*2);ctx.fill();
+  });
+  /* Red border */
+  ctx.strokeStyle='#FF6644';ctx.lineWidth=2.5;
+  ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.stroke();
+  /* Emoji */
+  ctx.font=`${Math.floor(r*1.1)}px serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('☄️',cx,cy);
+  ctx.restore();
+  /* Warning label */
+  ctx.save();
+  ctx.font='bold 12px Kanit';ctx.fillStyle='#FF9966';ctx.textAlign='center';
+  ctx.shadowColor='#000';ctx.shadowBlur=5;
+  ctx.fillText('⚠️ หลบด้วย!',cx,cy+r+16);
+  ctx.restore();
+}
+
+function drawBullet(b){
+  ctx.save();
+  const g=ctx.createLinearGradient(b.x,b.y-22,b.x,b.y);
+  g.addColorStop(0,'#FFF');g.addColorStop(.5,'#4CC9F0');g.addColorStop(1,'transparent');
+  ctx.shadowColor='#4CC9F0';ctx.shadowBlur=14;ctx.fillStyle=g;
+  ctx.beginPath();ctx.roundRect(b.x-3,b.y-22,6,22,3);ctx.fill();
+  ctx.restore();
+}
+
+function drawPlayer(){
+  const{x,y,w,h}=player;
+  ctx.save();
+  /* Exhaust */
+  const fl=18+8*Math.sin(Date.now()*.08);
+  const eg=ctx.createLinearGradient(x,y,x,y+fl+14);
+  eg.addColorStop(0,'rgba(255,140,0,.85)');eg.addColorStop(.5,'rgba(255,60,0,.45)');eg.addColorStop(1,'transparent');
+  ctx.fillStyle=eg;
+  ctx.beginPath();ctx.moveTo(x-11,y+2);ctx.lineTo(x+11,y+2);ctx.lineTo(x+4,y+fl+9);ctx.lineTo(x,y+fl+14);ctx.lineTo(x-4,y+fl+9);ctx.closePath();ctx.fill();
+  [[x-15,x-10,x-14],[x+10,x+20,x+14]].forEach(([a,b2,m])=>{
+    const fl2=10+5*Math.sin(Date.now()*.13+1.2);
+    const eg2=ctx.createLinearGradient(m,y,m,y+fl2+8);
+    eg2.addColorStop(0,'rgba(255,200,0,.7)');eg2.addColorStop(1,'transparent');
+    ctx.fillStyle=eg2;ctx.beginPath();ctx.moveTo(a,y+3);ctx.lineTo(b2,y+3);ctx.lineTo(m,y+fl2+8);ctx.closePath();ctx.fill();
+  });
+  ctx.shadowColor='#4CC9F0';ctx.shadowBlur=22;
+  ctx.fillStyle='#1a6fa8';
+  ctx.beginPath();ctx.moveTo(x-w/2,y+6);ctx.lineTo(x-w*.24,y-h*.18);ctx.lineTo(x-w*.19,y+6);ctx.closePath();ctx.fill();
+  ctx.beginPath();ctx.moveTo(x+w/2,y+6);ctx.lineTo(x+w*.24,y-h*.18);ctx.lineTo(x+w*.19,y+6);ctx.closePath();ctx.fill();
+  const bg=ctx.createLinearGradient(x-w*.22,y-h,x+w*.22,y);
+  bg.addColorStop(0,'#5AC8FA');bg.addColorStop(.5,'#2196F3');bg.addColorStop(1,'#1565C0');
+  ctx.fillStyle=bg;
+  ctx.beginPath();ctx.moveTo(x,y-h);ctx.bezierCurveTo(x+w*.28,y-h*.68,x+w*.28,y-h*.3,x+w*.19,y+6);ctx.lineTo(x-w*.19,y+6);ctx.bezierCurveTo(x-w*.28,y-h*.3,x-w*.28,y-h*.68,x,y-h);ctx.closePath();ctx.fill();
+  ctx.fillStyle='rgba(200,240,255,.55)';ctx.beginPath();ctx.ellipse(x,y-h*.48,w*.12,h*.24,0,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='rgba(100,210,255,.45)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y-h);ctx.lineTo(x,y+6);ctx.stroke();
+  ctx.shadowBlur=0;ctx.restore();
+}
+
+function drawParticles(){
+  particles.forEach(p=>{
+    ctx.save();ctx.globalAlpha=Math.max(0,p.life);
+    if(p.txt){
+      ctx.font='bold 19px Kanit';ctx.fillStyle=p.color;ctx.textAlign='center';
+      ctx.shadowColor=p.color;ctx.shadowBlur=12;ctx.fillText(p.label,p.x,p.y);
+    }else{
+      ctx.fillStyle=p.color;ctx.shadowColor=p.color;ctx.shadowBlur=8;
+      ctx.beginPath();ctx.arc(p.x,p.y,Math.max(.5,p.r*p.life),0,Math.PI*2);ctx.fill();
+    }
+    ctx.restore();
+  });
+}
+
+function drawHUD(){
+  const co=CONTINENTS[continent];
+  /* Top bar */
+  ctx.fillStyle='rgba(3,3,24,.88)';ctx.fillRect(0,0,GW,68);
+  ctx.save();ctx.textAlign='center';
+  ctx.font='bold 20px Kanit';ctx.fillStyle='#FFF';
+  ctx.shadowColor=co.color;ctx.shadowBlur=16;
+  ctx.fillText(`${co.emoji} ยิงประเทศในทวีป${continent}!`,GW/2,32);
+  ctx.shadowBlur=0;
+  /* Timer */
+  const secs=Math.ceil(timeLeft/1000);
+  const mm=String(~~(secs/60)).padStart(2,'0');
+  const ss=String(secs%60).padStart(2,'0');
+  const timerColor=timeLeft<15000?`rgba(255,${~~(timeLeft/15000*80+80)},80,1)`:'#A0DDFF';
+  if(timeLeft<15000&&(~~(Date.now()/300))%2===0)ctx.fillStyle='rgba(255,80,80,.18)';
+  else ctx.fillStyle='transparent';
+  ctx.fillRect(0,0,GW,68);
+  ctx.font='bold 22px Kanit';ctx.fillStyle=timerColor;
+  ctx.textAlign='right';ctx.shadowColor=timerColor;ctx.shadowBlur=10;
+  ctx.fillText(`⏱️ ${mm}:${ss}`,GW-14,56);
+  ctx.shadowBlur=0;ctx.restore();
+  /* Timer bar */
+  const tbx=0,tby=GH-116,tbw=GW*(timeLeft/GAME_TIME),tbh=3;
+  const tg=ctx.createLinearGradient(0,0,GW,0);
+  tg.addColorStop(0,'#00FF88');tg.addColorStop(.5,'#4CC9F0');tg.addColorStop(1,timeLeft<20000?'#FF4444':'#A0DDFF');
+  ctx.fillStyle=tg;ctx.fillRect(tbx,tby,Math.max(0,tbw),tbh);
+
+  /* Floating Glass HUD panel container */
+  ctx.save();
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+  ctx.shadowBlur = 12;
+  ctx.shadowOffsetY = 2;
+  const hudG = ctx.createLinearGradient(16, GH - 100, 16, GH - 16);
+  hudG.addColorStop(0, 'rgba(12, 12, 42, 0.88)');
+  hudG.addColorStop(1, 'rgba(6, 6, 24, 0.95)');
+  ctx.fillStyle = hudG;
+  ctx.beginPath();
+  ctx.roundRect(16, GH - 100, GW - 32, 84, 18);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.restore();
+
+  /* Progress bar inside HUD card */
+  const bx = 34, by = GH - 88, bw = GW - 68, bh = 14;
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+  ctx.beginPath();
+  ctx.roundRect(bx, by, bw, bh, 7);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  const prog = clamp(correctHits / TARGET, 0, 1);
+  if (prog > 0) {
+    ctx.save();
+    const pg = ctx.createLinearGradient(bx, 0, bx + bw, 0);
+    pg.addColorStop(0, '#00FF88');
+    pg.addColorStop(1, '#4CC9F0');
+    ctx.fillStyle = pg;
+    ctx.shadowColor = '#00FF88';
+    ctx.shadowBlur = 8;
+    ctx.beginPath();
+    ctx.roundRect(bx, by, Math.max(bh, bw * prog), bh, 7);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  /* Progress Label Text */
+  ctx.save();
+  ctx.font = 'bold 12px Kanit';
+  ctx.fillStyle = '#A0C4FF';
+  ctx.textAlign = 'left';
+  ctx.fillText('ความก้าวหน้า', bx + 2, by - 6);
+  ctx.textAlign = 'right';
+  ctx.fillText(`${correctHits} / ${TARGET}`, bx + bw - 2, by - 6);
+  ctx.restore();
+
+  /* Hearts (Health) drawn with vector graphics */
+  const heartW = 14, heartH = 14;
+  const hx = GW - 36;
+  const hy = GH - 38;
+  for (let i = 0; i < MAX_WRONG; i++) {
+    const isFilled = i < (MAX_WRONG - wrongHits);
+    const cxLoc = hx - 8 - (i * 22);
+    drawHeart(cxLoc, hy, heartW, heartH, isFilled);
+  }
+
+  /* Wrong counter label */
+  ctx.save();
+  ctx.font = '12px Kanit';
+  ctx.fillStyle = '#FF8FA3';
+  ctx.textAlign = 'right';
+  ctx.fillText(`ผิด: ${wrongHits}/${MAX_WRONG}`, hx - 72, hy + 5);
+  ctx.restore();
+
+  /* Difficulty / Rating */
+  ctx.save();
+  ctx.textAlign = 'left';
+  ctx.font = '13px Kanit';
+  ctx.fillStyle = '#E2E8F0';
+  ctx.fillText('ระดับ:', 34, hy + 5);
+
+  const lvl = Math.min(5, 1 + Math.floor(correctHits / 2));
+  const starStr = '★'.repeat(lvl) + '☆'.repeat(5 - lvl);
+  ctx.font = '14px Kanit';
+  ctx.fillStyle = '#FFD700';
+  ctx.shadowColor = '#FFD700';
+  ctx.shadowBlur = 6;
+  ctx.fillText(starStr, 72, hy + 5);
+  ctx.restore();
+}
+
+/* =============================================
+   TITLE SCREEN
+============================================= */
+function drawTitle(ts){
+  /* Floating decor balls in background */
+  decorBalls.forEach(b=>drawDecorBall(b));
+
+  /* Outer Atmosphere/Glow Layer for Globe */
+  ctx.save();
+  const cx = GW/2, cy = 160, r = 85;
+  const atmoGlow = ctx.createRadialGradient(cx, cy, r - 5, cx, cy, r + 45);
+  atmoGlow.addColorStop(0, 'rgba(76, 201, 240, 0.3)');
+  atmoGlow.addColorStop(0.5, 'rgba(114, 9, 183, 0.12)');
+  atmoGlow.addColorStop(1, 'transparent');
+  ctx.beginPath();
+  ctx.arc(cx, cy, r + 45, 0, Math.PI*2);
+  ctx.fillStyle = atmoGlow;
+  ctx.fill();
+  ctx.restore();
+
+  /* Orbit Ring */
+  ctx.save();
+  ctx.translate(GW/2, 160);
+  ctx.rotate(-0.2);
+  ctx.strokeStyle = 'rgba(76, 201, 240, 0.38)';
+  ctx.lineWidth = 3;
+  ctx.shadowColor = '#4CC9F0';
+  ctx.shadowBlur = 12;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 130, 30, 0, 0, Math.PI*2);
+  ctx.stroke();
+  ctx.restore();
+
+  /* Earth globe */
+  drawGlobe(GW/2, 160, 85, ts);
+
+  /* Title (Neon style) */
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.font = '900 52px Kanit';
+  ctx.shadowColor = '#4CC9F0';
+  ctx.shadowBlur = 24;
+  
+  const titleG = ctx.createLinearGradient(0, 275, 0, 335);
+  titleG.addColorStop(0, '#FFFFFF');
+  titleG.addColorStop(0.4, '#E0F7FA');
+  titleG.addColorStop(1, '#4CC9F0');
+  
+  ctx.fillStyle = titleG;
+  ctx.fillText('🚀 ยิงประเทศ!', GW/2, 328);
+  ctx.restore();
+
+  /* Subtitle */
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 18px Kanit';
+  const alphaVal = 0.75 + 0.25 * Math.sin(Date.now() / 300);
+  ctx.fillStyle = `rgba(160, 196, 255, ${alphaVal})`;
+  ctx.fillText('เกมภูมิศาสตร์มหาสนุกสำหรับเด็กๆ', GW/2, 362);
+  ctx.restore();
+
+  /* Glassmorphic Rules Box */
+  ctx.save();
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+  ctx.shadowBlur = 20;
+  
+  const rulesG = ctx.createLinearGradient(32, 396, 32, 570);
+  rulesG.addColorStop(0, 'rgba(255, 255, 255, 0.05)');
+  rulesG.addColorStop(1, 'rgba(255, 255, 255, 0.01)');
+  ctx.fillStyle = rulesG;
+  ctx.beginPath();
+  ctx.roundRect(32, 396, GW - 64, 174, 18);
+  ctx.fill();
+  
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.restore();
+
+  /* Rules Box Header */
+  ctx.save();
+  ctx.font = 'bold 15px Kanit';
+  ctx.fillStyle = '#FFD700';
+  ctx.textAlign = 'center';
+  ctx.shadowColor = '#FFD700';
+  ctx.shadowBlur = 6;
+  ctx.fillText('🎯 กฎกติกาสามดวงดาว', GW/2, 424);
+  ctx.restore();
+
+  /* Rules Bullet Points */
+  ctx.save();
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.font = '13.5px Kanit';
+  ctx.fillStyle = '#E2E8F0';
+
+  const feats = [
+    { ico: '🌏', tx: 'ยิงลูกบอลประเทศในทวีปที่กำหนดให้ถูก 10 ทวีป' },
+    { ico: '⏱️', tx: 'มีเวลา 90 วินาที – ยิงผิดทวีปหรือชนดาวตกหักพลังชีวิต' },
+    { ico: '☄️', tx: 'ระวังดาวตกแดง! และลูกบอลประเทศบางดวงที่จะส่ายไปมา' }
+  ];
+
+  feats.forEach((f, i) => {
+    const sy = 460 + i * 34;
+    ctx.font = '19px serif';
+    ctx.fillText(f.ico, 48, sy);
+    ctx.font = '13.5px Kanit';
+    ctx.fillText(f.tx, 80, sy);
+  });
+  ctx.restore();
+
+  /* PLAY Button (Glowing capsules) */
+  const bx = GW/2 - 110, by = 600, bw = 220, bh = 58;
+  const pp = 0.85 + 0.15 * Math.sin(Date.now() / 200);
+  
+  ctx.save();
+  ctx.shadowColor = '#4CC9F0';
+  ctx.shadowBlur = 22 * pp;
+  
+  const btnG = ctx.createLinearGradient(bx, by, bx + bw, by + bh);
+  btnG.addColorStop(0, '#00F2FE');
+  btnG.addColorStop(1, '#4FACFE');
+  ctx.fillStyle = btnG;
+  
+  ctx.beginPath();
+  ctx.roundRect(bx, by, bw, bh, bh/2);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  /* White gloss reflection line */
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
+  ctx.beginPath();
+  ctx.roundRect(bx, by, bw, bh/2, bh/2);
+  ctx.fill();
+
+  /* Button Border Highlight */
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  /* Start Text */
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = 'bold 22px Kanit';
+  ctx.fillStyle = '#FFFFFF';
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
+  ctx.shadowBlur = 4;
+  ctx.fillText('🎮  เริ่มเล่นเลย!', GW/2, by + bh/2);
+  ctx.restore();
+
+  /* Tap Hint */
+  ctx.save();
+  const ap = 0.5 + 0.5 * Math.sin(Date.now() / 450);
+  ctx.fillStyle = `rgba(160, 196, 255, ${ap})`;
+  ctx.font = '14px Kanit';
+  ctx.textAlign = 'center';
+  ctx.fillText('หรือแตะตรงไหนก็ได้บนจอเพื่อเริ่ม', GW/2, 692);
+  ctx.restore();
+}
+
+/* =============================================
+   SELECT SCREEN
+============================================= */
+function drawSelect(){
+  /* Semi-transparent panel */
+  ctx.fillStyle='rgba(5,5,30,.72)';
+  ctx.beginPath();ctx.roundRect(24,120,GW-48,GH-200,20);ctx.fill();
+  ctx.save();ctx.textAlign='center';
+  ctx.font='bold 34px Kanit';ctx.fillStyle='#FFF';
+  ctx.shadowColor='#4CC9F0';ctx.shadowBlur=20;
+  ctx.fillText('🗺️ เลือกทวีป',GW/2,192);ctx.shadowBlur=0;
+  ctx.font='17px Kanit';ctx.fillStyle='#A0C4FF';
+  ctx.fillText('คลิกทวีปที่ต้องการเพื่อเริ่มเล่น',GW/2,228);
+  selBtns.forEach(b=>{
+    const co=CONTINENTS[b.nm];
+    ctx.shadowColor=co.color;ctx.shadowBlur=16;
+    const g=ctx.createLinearGradient(b.x,b.y,b.x+b.w,b.y+b.h);
+    g.addColorStop(0,co.color+'CC');g.addColorStop(1,co.color+'55');
+    ctx.fillStyle=g;ctx.beginPath();ctx.roundRect(b.x,b.y,b.w,b.h,16);ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,.28)';ctx.lineWidth=1.5;ctx.stroke();
+    ctx.shadowBlur=0;
+    ctx.font='bold 20px Kanit';ctx.fillStyle='#FFF';
+    ctx.fillText(`${co.emoji}  ${b.nm}`,b.x+b.w/2,b.y+b.h/2+4);
+    ctx.font='13px Kanit';ctx.fillStyle='rgba(255,255,255,.65)';
+    ctx.fillText(`${co.countries.length} ประเทศ`,b.x+b.w/2,b.y+b.h/2+23);
+  });
+  /* Back hint */
+  const ap=.5+.5*Math.sin(Date.now()/500);
+  ctx.fillStyle=`rgba(160,196,255,${ap})`;ctx.font='15px Kanit';
+  ctx.fillText('แตะทวีปที่ต้องการเพื่อเริ่มทันที!',GW/2,600);
+  ctx.restore();
+}
+
+/* =============================================
+   WIN / LOSE OVERLAY
+============================================= */
+function drawOverlay(title,sub,clr,hint){
+  ctx.fillStyle='rgba(3,3,24,.76)';ctx.fillRect(0,0,GW,GH);
+  ctx.save();
+  const cw=GW-52,ch=310,cx=26,cy=GH/2-ch/2;
+  ctx.shadowColor=clr;ctx.shadowBlur=45;
+  const cg=ctx.createLinearGradient(cx,cy,cx+cw,cy+ch);
+  cg.addColorStop(0,'#09093A');cg.addColorStop(1,'#12124A');
+  ctx.fillStyle=cg;ctx.beginPath();ctx.roundRect(cx,cy,cw,ch,26);ctx.fill();
+  ctx.strokeStyle=clr+'77';ctx.lineWidth=2;ctx.stroke();ctx.shadowBlur=0;
+  ctx.textAlign='center';
+  ctx.font='bold 50px Kanit';ctx.fillStyle=clr;ctx.shadowColor=clr;ctx.shadowBlur=28;
+  ctx.fillText(title,GW/2,cy+88);ctx.shadowBlur=0;
+  ctx.font='25px Kanit';ctx.fillStyle='#FFF';ctx.fillText(sub,GW/2,cy+145);
+  ctx.font='18px Kanit';ctx.fillStyle='#A0C4FF';
+  ctx.fillText(`ยิงถูก ${correctHits}/${TARGET}  |  ยิงผิด ${wrongHits}/${MAX_WRONG}`,GW/2,cy+185);
+  const secs=Math.ceil((GAME_TIME-timeLeft)/1000);
+  ctx.font='16px Kanit';ctx.fillStyle='#7DCFFF';
+  ctx.fillText(`ทวีป${continent}  |  ใช้เวลา ${secs} วินาที`,GW/2,cy+220);
+  ctx.restore();
+  const ap=.5+.5*Math.sin(Date.now()/440);
+  ctx.save();ctx.textAlign='center';ctx.font='bold 22px Kanit';
+  ctx.fillStyle=`rgba(76,201,240,${ap})`;ctx.shadowColor='#4CC9F0';ctx.shadowBlur=16;
+  ctx.fillText(hint,GW/2,GH-80);ctx.restore();
+}
+
+/* =============================================
+   RENDER
+============================================= */
+function render(ts){
+  ctx.save();
+  if(shakeAmt>.5)ctx.translate((Math.random()-.5)*shakeAmt,(Math.random()-.5)*shakeAmt*.45);
+  drawBg();
+  if(gs===ST.TITLE){
+    updateDecorBalls(16);
+    drawTitle(ts);
+  } else if(gs===ST.SELECT){
+    /* ไม่วาด decorBalls เพื่อไม่ทับปุ่มทวีป */
+    drawSelect();
+  } else if(gs===ST.PLAYING){
+    balls.forEach(b=>{if(b.alive)drawBall(b);});
+    bullets.forEach(b=>drawBullet(b));
+    drawParticles();drawPlayer();drawHUD();
+  } else if(gs===ST.WIN){
+    balls.forEach(b=>{if(b.alive)drawBall(b);});
+    drawPlayer();drawHUD();
+    drawParticles();
+    drawOverlay('🎉 ยอดเยี่ยม!',`เก่งมาก! ยิงถูกครบ ${TARGET} ประเทศ`,'#FFD700','👆 แตะเพื่อเล่นอีกครั้ง!');
+  } else if(gs===ST.LOSE){
+    balls.forEach(b=>{if(b.alive)drawBall(b);});
+    drawPlayer();drawHUD();
+    const sub=timeLeft<=0?'หมดเวลาแล้ว! ลองใหม่นะ':'อย่าท้อ! ลองใหม่ได้เลย';
+    drawOverlay('💥 พลาดแล้ว!',sub,'#FF6B6B','👆 แตะเพื่อลองใหม่!');
+  }
+  ctx.restore();
+}
+
+/* =============================================
+   MAIN LOOP
+============================================= */
+function loop(ts){
+  const dt=Math.min(ts-lastTime,50);
+  lastTime=ts;
+  /* ── BUG FIX: shake decays ALWAYS, not just during PLAYING ── */
+  if(shakeAmt>0)shakeAmt=Math.max(0,shakeAmt-.7);
+  update(dt);
+  render(ts);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
